@@ -6,15 +6,16 @@ namespace Csag.Blueprint.Application.Abstractions.Services;
 public enum SessionRevocationReason
 {
     /// <summary>
-    /// The account's credentials changed (<see cref="ISessionLifecycle.CredentialsChangedAsync"/>). The caller's own
-    /// session may have been kept. For a service account: its secret was rotated
+    /// The account's credentials changed (<see cref="ISessionLifecycle.CredentialsChangedAsync"/>). Every session of the
+    /// account ended, and the caller may have continued in a new one. For a service account: its secret was rotated
     /// (<see cref="IServiceAccountCredentials.RotateSecretAsync"/>).
     /// </summary>
     CredentialsChanged = 0,
 
     /// <summary>
     /// The account lost access, everywhere or in <see cref="SessionRevocation.TenantId"/>
-    /// (<c>ISessionLifecycle.AccessRevokedAsync</c>). For a service account: it was deactivated or deleted
+    /// (<c>ISessionLifecycle.AccessRevokedAsync</c>). Participants also get this reason from a password reset endpoint
+    /// that signs in the person on the same request. For a service account: it was deactivated or deleted
     /// (<see cref="IServiceAccountSessionLifecycle"/>).
     /// </summary>
     AccessRevoked = 1,

@@ -14,10 +14,11 @@
     constraint (NU1608) -->
     <WarningsNotAsErrors>$(WarningsNotAsErrors);NU1608</WarningsNotAsErrors>
     <!-- Stable packages may depend on prerelease packages we pin deliberately (NU5104),
-    e.g. Neolution.Extensions.Caching.Distributed vnext and AutoFixture.Xunit3 preview.
+    e.g. AutoFixture.Xunit3 preview.
     Pack warnings ignore WarningsNotAsErrors, so NoWarn is required here. -->
     <NoWarn>$(NoWarn);NU5104</NoWarn>
     <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+    <ContinuousIntegrationBuild Condition="'$(GITHUB_ACTIONS)' == 'true'">true</ContinuousIntegrationBuild>
   </PropertyGroup>
 
   <PropertyGroup>
@@ -26,8 +27,14 @@
     <Company>collana solutions AG</Company>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageIcon>icon.png</PackageIcon>
+    <PackageProjectUrl>https://github.com/collana-solutions/Csag.Blueprint</PackageProjectUrl>
     <RepositoryType>git</RepositoryType>
-    <RepositoryUrl>https://github.com/neolution-ch/Csag.Blueprint</RepositoryUrl>
+    <RepositoryUrl>https://github.com/collana-solutions/Csag.Blueprint</RepositoryUrl>
+    <PublishRepositoryUrl>true</PublishRepositoryUrl>
+    <EmbedUntrackedSources>true</EmbedUntrackedSources>
+    <IncludeSymbols>true</IncludeSymbols>
+    <SymbolPackageFormat>snupkg</SymbolPackageFormat>
     <PackageTags>blueprint</PackageTags>
     <Description>CSAG Blueprint shared package</Description>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
@@ -35,10 +42,11 @@
 
   <ItemGroup>
     <None Include="README.md" Pack="true" PackagePath="\" />
+    <None Include="$(MSBuildThisFileDirectory)icon.png" Pack="true" PackagePath="\" Visible="false" />
   </ItemGroup>
 
   <ItemGroup Condition="'$(IsTestProject)' != 'true'">
-    <PackageReference Include="Neolution.CodeAnalysis">
+    <PackageReference Include="Csag.CodeAnalysis">
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
     </PackageReference>

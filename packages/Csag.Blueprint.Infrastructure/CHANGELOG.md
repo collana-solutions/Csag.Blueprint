@@ -1,4 +1,64 @@
-# @neolution-ch/csag-blueprint-infrastructure
+# @collana-solutions/csag-blueprint-infrastructure
+
+## 0.14.0
+
+No changes in this release.
+
+## 0.13.0
+
+### Minor Changes
+
+- [#102](https://github.com/collana-solutions/Csag.Blueprint/pull/102) [`e52e26e`](https://github.com/collana-solutions/Csag.Blueprint/commit/e52e26ef8509b21114c0b4c59962dd59ac0ebc0b) Thanks [@neotrow](https://github.com/neotrow)! - Depend on the renamed Csag caching and Google Secrets packages instead of the deprecated Neolution ones
+  
+  | Package | Up to 0.12.x | From this release |
+  | --- | --- | --- |
+  | Csag.Blueprint.Infrastructure, Csag.Blueprint.Web | `Neolution.Extensions.Caching.Distributed` 3.0.0 | `Csag.Extensions.Caching.Distributed` 4.0.0 |
+  | Csag.Blueprint.Web | `Neolution.Extensions.Configuration.GoogleSecrets` 1.6.0 | `Csag.Extensions.Configuration.GoogleSecrets` 2.0.0 |
+  
+  The new packages are the same code under new IDs and namespaces.
+  
+  **Breaking:** the distributed cache that `AddConfigurableDistributedCache` registers, and that the public constructors of `TicketCacheService`, `TranslationCacheInvalidator` and `TranslationProvider<TContext>` take, is now `Csag.Extensions.Caching.Abstractions.IDistributedCache<TCacheId>`. Applications get the new package through Csag.Blueprint.Infrastructure.
+  
+  **To upgrade:**
+  
+  1. Replace `using Neolution.Extensions.Caching.Abstractions;` with `using Csag.Extensions.Caching.Abstractions;` wherever the application uses `IDistributedCache<TCacheId>`, `CacheEntryOptions` or another type of that namespace.
+  2. If the application references a `Neolution.Extensions.Caching.*` package itself, replace it with the `Csag.Extensions.Caching.*` package of the same name at 4.0.0, or remove it. With both libraries loaded, `AddSerializedDistributedCache()` no longer compiles (CS0121, ambiguous call), and a service that asks for the old `IDistributedCache<TCacheId>` does not get the cache the Blueprint registers.
+  3. If the application references `Neolution.Extensions.Configuration.GoogleSecrets*` itself, replace it with `Csag.Extensions.Configuration.GoogleSecrets*` 2.0.0 and change `using Neolution.Extensions.Configuration.GoogleSecrets;` to `using Csag.Extensions.Configuration.GoogleSecrets;`.
+  4. The Google Secrets provider now logs to the console under the category `Csag.Extensions.Configuration.GoogleSecrets.GoogleSecretsProvider`. Update log queries and alerts that filter on `Neolution.Extensions.Configuration.GoogleSecrets.GoogleSecretsProvider`.
+  
+  Unchanged: `AddGoogleSecretsIfConfigured`, the `Blueprint:GoogleSecrets:ProjectId` setting, the cache keys and the serialized format. Sessions, service account sessions and translations cached by 0.12.x stay readable after the upgrade, so users stay signed in. The EF model does not change.
+
+## 0.12.1
+
+### Patch Changes
+
+- [#99](https://github.com/collana-solutions/Csag.Blueprint/pull/99) [`e7c60cb`](https://github.com/collana-solutions/Csag.Blueprint/commit/e7c60cb2011514ef2df3e46d9d4a7787ea36eb65) Thanks [@neotrow](https://github.com/neotrow)! - The packages now show the project URL and the collana solutions icon on nuget.org, and ship symbol packages (`.snupkg`) with Source Link, so a debugger can step into the package code. `Csag.Blueprint.SourceGenerators` ships as an analyzer only and has no symbol package.
+
+## 0.12.0
+
+No changes in this release.
+
+## 0.11.0
+
+No changes in this release.
+
+## 0.10.0
+
+### Minor Changes
+
+- [#88](https://github.com/neolution-ch/Csag.Blueprint/pull/88) [`52313be`](https://github.com/neolution-ch/Csag.Blueprint/commit/52313be2528e56acb1c30f0e3b1a8b42f7a7d353) Thanks [@neotrow](https://github.com/neotrow)! - Start a session under a new key at every sign-in and credential change, so a copied session cookie stops working
+  
+  `HttpContext.SignInNewSessionAsync(principal)` (Csag.Blueprint.Infrastructure) signs a session in under a new key. A session the request still holds ends first. A plain `HttpContext.SignInAsync` on a request that still carries a live session cookie keeps that cookie's key (dotnet/aspnetcore#22135), so a copy of the old cookie reaches the new session. Use the new method for every sign-in to the Identity application cookie.
+  
+  **Behaviour change:** `ISessionLifecycle.CredentialsChangedAsync` ends every session of the account, the caller's included. When the caller's session belongs to the account, the caller continues in a new session with the same claims and tenant, under a new key and with a fresh lifetime, and the response sets its cookie. Before, the caller kept its session and its key, so a copied cookie stayed valid after a password change. A client that stores the session cookie itself must take the new one from the response, as browsers do. When `ISessionEligibility` refuses the account, or a step of the intent fails, the caller is signed out instead.
+
+### Patch Changes
+
+- [#90](https://github.com/neolution-ch/Csag.Blueprint/pull/90) [`45baebc`](https://github.com/neolution-ch/Csag.Blueprint/commit/45baebca85de290c65824898f49f33fb8caf8ee4) Thanks [@neoscie](https://github.com/neoscie)! - Refuse a second new session on one request, and document the calls for a password reset that signs in the person
+  
+  A second call to `HttpContext.SignInNewSessionAsync` on the same request throws `InvalidOperationException`. Before, the second call could not end the session of the first call, and that session stayed stored until it expired. `ISessionLifecycle.CredentialsChangedAsync` can call the method itself, so do not sign in again on a request that calls it.
+  
+  A password reset endpoint that signs in the person on the same request calls `ISessionLifecycle.AccessRevokedAsync(accountId)`, then `SignInNewSessionAsync`. Revocation participants get `SessionRevocationReason.AccessRevoked` for such a reset.
 
 ## 0.9.0
 

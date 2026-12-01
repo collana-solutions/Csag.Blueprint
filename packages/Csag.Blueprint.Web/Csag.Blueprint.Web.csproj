@@ -1,11 +1,14 @@
 <Project Sdk="Microsoft.NET.Sdk">
     <PropertyGroup>
-    <Version>0.9.0</Version>
+    <Version>0.14.0</Version>
         <Description>ASP.NET Core middleware, validated options, security configuration, and
             FastEndpoints extensions for CSAG Blueprint applications.</Description>
     </PropertyGroup>
     <ItemGroup>
         <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    </ItemGroup>
+    <ItemGroup>
+        <EmbeddedResource Include="Validation\Passwords\CommonPasswords.txt" LogicalName="Csag.Blueprint.Web.Validation.Passwords.CommonPasswords.txt" />
     </ItemGroup>
     <ItemGroup>
         <PackageReference Include="Audit.NET" />
@@ -20,8 +23,8 @@
         <PackageReference Include="Microsoft.AspNetCore.Authentication.OpenIdConnect" />
         <PackageReference Include="Microsoft.Extensions.Caching.SqlServer" />
         <PackageReference Include="Microsoft.Extensions.Caching.StackExchangeRedis" />
-        <PackageReference Include="Neolution.Extensions.Caching.Distributed" />
-        <PackageReference Include="Neolution.Extensions.Configuration.GoogleSecrets" />
+        <PackageReference Include="Csag.Extensions.Caching.Distributed" />
+        <PackageReference Include="Csag.Extensions.Configuration.GoogleSecrets" />
         <PackageReference Include="NLog.Web.AspNetCore" />
     </ItemGroup>
     <ItemGroup>

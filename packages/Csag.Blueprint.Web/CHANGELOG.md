@@ -1,4 +1,76 @@
-# @neolution-ch/csag-blueprint-web
+# @collana-solutions/csag-blueprint-web
+
+## 0.14.0
+
+### Minor Changes
+
+- [#108](https://github.com/collana-solutions/Csag.Blueprint/pull/108) [`5d042e4`](https://github.com/collana-solutions/Csag.Blueprint/commit/5d042e41d8c2c66e29d60054c235cd83d1a777b5) Thanks [@neotrow](https://github.com/neotrow)! - Screen passwords against common passwords, context-specific words, the account's own names and breach data
+  
+  - `WithStrongPasswordRules` refuses a password on the embedded common-password list (`CommonPasswordList`, 40,000 passwords of 8 or more characters, at least 10,000 of them for any minimum length up to 15) and a password that contains a word of the new `PasswordSettings.ContextSpecificWords`.
+  - `AddBlueprintPasswordScreening()` on the Identity builder adds `BlueprintPasswordValidator<TUser>`, which screens every password `UserManager` sets: the common-password list, `ContextSpecificWords`, the account's email local part and user name, and an optional breached-password check.
+  - `PasswordSettings.BreachCheck` configures that check: `Mode` (`Disabled` by default, `Online` for the Pwned Passwords range API with k-anonymity and padding, `Offline` for a local directory of range files), `FailOpen` (default `true`), `TimeoutMilliseconds` (default 2000), `RangeApiBaseUrl` and `OfflineRangeDirectory`. Startup validation checks the words and these settings.
+  
+  **Behaviour change:** `WithStrongPasswordRules` now refuses common passwords even if the application changes nothing else. A test, seed or fixture that sets a password such as `Password1234` through a validator that uses it now gets a validation error.
+  
+  **To upgrade:**
+  
+  1. Call `.AddBlueprintPasswordScreening()` on the application's Identity builder, after `AddIdentity` or `AddIdentityCore`.
+  2. List the organisation, product and application names under `Blueprint:Security:PasswordSettings:ContextSpecificWords`. Each word needs at least 3 letters or digits.
+  3. Add the translation keys `Validation.PasswordTooCommon`, `Validation.PasswordContainsContextWord` (with a `{Word}` placeholder), `Validation.PasswordContainsAccountName`, `Validation.PasswordBreached` and `Validation.PasswordBreachCheckUnavailable`. Until they exist, the English fallback is shown.
+  4. To check breach data, set `Blueprint:Security:PasswordSettings:BreachCheck:Mode` to `Online` and allow outbound HTTPS to `api.pwnedpasswords.com`, or to `Offline` with `OfflineRangeDirectory`.
+  5. With step 1, a test that creates a user through `UserManager` with a password containing its own email local part, such as `Test@123` for `…_test@test.local`, is refused. Give such fixtures a password unrelated to the address.
+
+## 0.13.0
+
+### Minor Changes
+
+- [#102](https://github.com/collana-solutions/Csag.Blueprint/pull/102) [`e52e26e`](https://github.com/collana-solutions/Csag.Blueprint/commit/e52e26ef8509b21114c0b4c59962dd59ac0ebc0b) Thanks [@neotrow](https://github.com/neotrow)! - Depend on the renamed Csag caching and Google Secrets packages instead of the deprecated Neolution ones
+  
+  | Package | Up to 0.12.x | From this release |
+  | --- | --- | --- |
+  | Csag.Blueprint.Infrastructure, Csag.Blueprint.Web | `Neolution.Extensions.Caching.Distributed` 3.0.0 | `Csag.Extensions.Caching.Distributed` 4.0.0 |
+  | Csag.Blueprint.Web | `Neolution.Extensions.Configuration.GoogleSecrets` 1.6.0 | `Csag.Extensions.Configuration.GoogleSecrets` 2.0.0 |
+  
+  The new packages are the same code under new IDs and namespaces.
+  
+  **Breaking:** the distributed cache that `AddConfigurableDistributedCache` registers, and that the public constructors of `TicketCacheService`, `TranslationCacheInvalidator` and `TranslationProvider<TContext>` take, is now `Csag.Extensions.Caching.Abstractions.IDistributedCache<TCacheId>`. Applications get the new package through Csag.Blueprint.Infrastructure.
+  
+  **To upgrade:**
+  
+  1. Replace `using Neolution.Extensions.Caching.Abstractions;` with `using Csag.Extensions.Caching.Abstractions;` wherever the application uses `IDistributedCache<TCacheId>`, `CacheEntryOptions` or another type of that namespace.
+  2. If the application references a `Neolution.Extensions.Caching.*` package itself, replace it with the `Csag.Extensions.Caching.*` package of the same name at 4.0.0, or remove it. With both libraries loaded, `AddSerializedDistributedCache()` no longer compiles (CS0121, ambiguous call), and a service that asks for the old `IDistributedCache<TCacheId>` does not get the cache the Blueprint registers.
+  3. If the application references `Neolution.Extensions.Configuration.GoogleSecrets*` itself, replace it with `Csag.Extensions.Configuration.GoogleSecrets*` 2.0.0 and change `using Neolution.Extensions.Configuration.GoogleSecrets;` to `using Csag.Extensions.Configuration.GoogleSecrets;`.
+  4. The Google Secrets provider now logs to the console under the category `Csag.Extensions.Configuration.GoogleSecrets.GoogleSecretsProvider`. Update log queries and alerts that filter on `Neolution.Extensions.Configuration.GoogleSecrets.GoogleSecretsProvider`.
+  
+  Unchanged: `AddGoogleSecretsIfConfigured`, the `Blueprint:GoogleSecrets:ProjectId` setting, the cache keys and the serialized format. Sessions, service account sessions and translations cached by 0.12.x stay readable after the upgrade, so users stay signed in. The EF model does not change.
+
+## 0.12.1
+
+### Patch Changes
+
+- [#99](https://github.com/collana-solutions/Csag.Blueprint/pull/99) [`e7c60cb`](https://github.com/collana-solutions/Csag.Blueprint/commit/e7c60cb2011514ef2df3e46d9d4a7787ea36eb65) Thanks [@neotrow](https://github.com/neotrow)! - The packages now show the project URL and the collana solutions icon on nuget.org, and ship symbol packages (`.snupkg`) with Source Link, so a debugger can step into the package code. `Csag.Blueprint.SourceGenerators` ships as an analyzer only and has no symbol package.
+
+## 0.12.0
+
+### Minor Changes
+
+- [#95](https://github.com/collana-solutions/Csag.Blueprint/pull/95) [`eff6704`](https://github.com/collana-solutions/Csag.Blueprint/commit/eff670433cb27c63d19b87b3e2601ddf46100403) Thanks [@neoscie](https://github.com/neoscie)! - Give new Entra accounts the first name and the last name that Entra sends through UserInfo
+  
+  Without optional claims in the app registration, Entra does not put `given_name` and `family_name` in the ID token. It sends them only through its UserInfo endpoint. The Entra profile did not map these values to `ClaimTypes.GivenName` and `ClaimTypes.Surname`, so the external callback created the account with an empty first name and an empty last name. The Entra profile now maps them. When the ID token and UserInfo both have a name, the name from the ID token stays.
+  
+  The Entra profile also maps the UserInfo `email` to `ClaimTypes.Email`, but only when the sign-in has no email yet and the email trust that the package computes from the ID token is true. An untrusted multi-tenant sign-in still gets no email, and the address that links accounts does not change.
+  
+  `GetClaimsFromUserInfoEndpoint` (default: true) must stay on for an Entra provider, unless the app registration adds the names as optional claims. Accounts that earlier sign-ins created without names keep their empty names.
+  
+  **Breaking change:** the public static class `EntraClaimPolicy` is removed. `EntraOidcProfile` applies its rules itself, so an application that uses the Entra profile needs no change. An application that called `EntraClaimPolicy` directly must use the Entra profile instead.
+
+## 0.11.0
+
+No changes in this release.
+
+## 0.10.0
+
+No changes in this release.
 
 ## 0.9.0
 

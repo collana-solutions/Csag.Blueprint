@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
     <PropertyGroup>
-    <Version>0.9.0</Version>
+    <Version>0.14.0</Version>
         <TargetFramework>netstandard2.0</TargetFramework>
         <LangVersion>latest</LangVersion>
         <Nullable>enable</Nullable>
@@ -9,6 +9,9 @@
         <IsRoslynComponent>true</IsRoslynComponent>
         <DevelopmentDependency>true</DevelopmentDependency>
         <IncludeBuildOutput>false</IncludeBuildOutput>
+        <!-- The generator ships under analyzers/ with no lib/ build output, so a symbol package
+        would be empty and pack fails with NU5017. -->
+        <IncludeSymbols>false</IncludeSymbols>
         <Description>Roslyn incremental source generator for strongly-typed translation keys in CSAG Blueprint applications.</Description>
         <AnalysisLevel>none</AnalysisLevel>
         <AnalysisMode>None</AnalysisMode>
@@ -20,7 +23,7 @@
         <NoWarn>$(NoWarn);RS2008;NU5128</NoWarn>
     </PropertyGroup>
     <ItemGroup>
-        <PackageReference Remove="Neolution.CodeAnalysis" />
+        <PackageReference Remove="Csag.CodeAnalysis" />
     </ItemGroup>
     <ItemGroup>
         <PackageReference Include="Microsoft.CodeAnalysis.CSharp" PrivateAssets="all" />
