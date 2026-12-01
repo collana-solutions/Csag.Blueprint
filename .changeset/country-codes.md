@@ -1,7 +1,7 @@
 ---
-"@neolution-ch/csag-blueprint-application": minor
-"@neolution-ch/csag-blueprint-infrastructure": minor
-"@neolution-ch/csag-blueprint-web": minor
+"@collana-solutions/csag-blueprint-application": minor
+"@collana-solutions/csag-blueprint-infrastructure": minor
+"@collana-solutions/csag-blueprint-web": minor
 ---
 
 Add a country catalog and a validation rule for country codes
