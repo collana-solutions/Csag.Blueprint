@@ -5,15 +5,16 @@ using Csag.Blueprint.Domain.Time;
 /// <summary>
 /// Pins <see cref="TimeZones"/> against the daylight saving transitions of real zones. Every zone is
 /// named explicitly and every clock is fixed, so the results do not depend on the machine's own zone.
-/// The transition dates come from the IANA rules in force for 2026 and 2027; a precondition in each
+/// The transition dates come from the IANA rules for 2025, 2026 and 2027; a precondition in each
 /// test names the assumption, so a tzdata change reads as such rather than as a logic failure.
+/// A new test must use a date in the past: a government can cancel a planned transition at short notice.
 /// </summary>
 public sealed class TimeZonesTests
 {
     private static readonly TimeZoneInfo Zurich = FindZone("Europe/Zurich");
     private static readonly TimeZoneInfo NewYork = FindZone("America/New_York");
     private static readonly TimeZoneInfo Santiago = FindZone("America/Santiago");
-    private static readonly TimeZoneInfo Havana = FindZone("America/Havana");
+    private static readonly TimeZoneInfo Azores = FindZone("Atlantic/Azores");
 
     [Fact]
     public void TryToInstant_ReadingInSpringForwardGap_DoesNotExist()
@@ -132,13 +133,13 @@ public sealed class TimeZonesTests
     [Fact]
     public void DayRange_DayWhoseMidnightHappensTwice_StartsAtEarlierMidnight()
     {
-        // Cuba falls back at midnight: on 2026-11-01 clocks go from 01:00 (-04:00) back to 00:00 (-05:00).
-        var date = new DateOnly(2026, 11, 1);
-        Havana.IsAmbiguousTime(date.ToDateTime(TimeOnly.MinValue)).ShouldBeTrue("precondition: midnight of 2026-11-01 happens twice in America/Havana");
+        // The Azores fall back at midnight: on 2025-10-26 clocks went from 01:00 (+00:00) back to 00:00 (-01:00).
+        var date = new DateOnly(2025, 10, 26);
+        Azores.IsAmbiguousTime(date.ToDateTime(TimeOnly.MinValue)).ShouldBeTrue("precondition: midnight of 2025-10-26 happens twice in Atlantic/Azores");
 
-        var (start, end) = TimeZones.DayRange(date, Havana);
+        var (start, end) = TimeZones.DayRange(date, Azores);
 
-        start.ShouldBe(new DateTimeOffset(2026, 11, 1, 0, 0, 0, TimeSpan.FromHours(-4)));
+        start.ShouldBe(new DateTimeOffset(2025, 10, 26, 0, 0, 0, TimeSpan.Zero));
         (end - start).ShouldBe(TimeSpan.FromHours(25));
     }
 
