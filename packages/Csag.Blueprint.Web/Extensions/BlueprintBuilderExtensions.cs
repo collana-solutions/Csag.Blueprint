@@ -1,6 +1,5 @@
 namespace Csag.Blueprint.Web.Extensions;
 
-using Csag.Blueprint.Application.Abstractions.Services;
 using Csag.Blueprint.Infrastructure.Countries;
 using Csag.Blueprint.Infrastructure.Tenancy;
 using Csag.Blueprint.Web.Tenancy;
@@ -19,7 +18,7 @@ public static class BlueprintBuilderExtensions
     /// <summary>
     /// Configures all Blueprint-level services: server options (HTTPS, HSTS, CORS, Kestrel, request size limits),
     /// generic OpenID Connect external authentication, FastEndpoints, Swagger, distributed cache,
-    /// session authentication, anti-forgery protection, country catalog, and tenant time-zone fallback.
+    /// session authentication, anti-forgery protection, country catalog, and tenant time zones.
     /// </summary>
     /// <param name="builder">The web application builder.</param>
     /// <returns>The web application builder for chaining.</returns>
@@ -29,7 +28,7 @@ public static class BlueprintBuilderExtensions
     /// <summary>
     /// Configures all Blueprint-level services: server options (HTTPS, HSTS, CORS, Kestrel, request size limits),
     /// generic OpenID Connect external authentication, FastEndpoints, Swagger, distributed cache,
-    /// session authentication, anti-forgery protection, country catalog, and tenant time-zone fallback.
+    /// session authentication, anti-forgery protection, country catalog, and tenant time zones.
     /// </summary>
     /// <param name="builder">The web application builder.</param>
     /// <param name="configure">
@@ -95,8 +94,8 @@ public static class BlueprintBuilderExtensions
         builder.Services.AddBlueprintCountries();
 
         // Zone seam: the tenant's zone decides "today" and calendar days. The application registers the
-        // provider that reads it; until then every tenant is in UTC.
-        builder.Services.TryAddSingleton<ITenantTimeZoneProvider, UtcTenantTimeZoneProvider>();
+        // store that reads it; until then every tenant is in UTC.
+        builder.Services.AddBlueprintTenantTimeZones();
 
         return builder;
     }

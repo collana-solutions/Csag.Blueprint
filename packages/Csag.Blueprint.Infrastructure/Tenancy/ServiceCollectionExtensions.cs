@@ -20,10 +20,7 @@ public static class ServiceCollectionExtensions
     public static IServiceCollection AddBlueprintTenancyRuntime(this IServiceCollection services)
     {
         services.AddScoped<ITenantService, TenantService>();
-
-        // Zone seam: the application registers the provider that reads the tenant's zone. TryAdd, so one
-        // registered before this call wins; one registered after replaces this fallback on resolution.
-        services.TryAddSingleton<ITenantTimeZoneProvider, UtcTenantTimeZoneProvider>();
+        services.AddBlueprintTenantTimeZones();
 
         // Clock seam shared by every blueprint service that stamps or compares time. TryAdd, so a
         // TimeProvider registered before this call (a FakeTimeProvider in tests) wins.
@@ -39,6 +36,24 @@ public static class ServiceCollectionExtensions
         // DbContext instances. Consumers resolve it from here when wiring their DbContext factory.
         services.AddSingleton<AuditableTimestampInterceptor>();
 
+        return services;
+    }
+
+    /// <summary>
+    /// Adds the package's scoped <see cref="ITenantTimeZoneProvider"/> and an <see cref="ITenantTimeZoneStore"/> that
+    /// knows no zone, so every tenant is in UTC until the application registers its own store. The provider reads the
+    /// current tenant and logs, so this also adds <see cref="TenantService"/> as the <see cref="ITenantService"/> when
+    /// none is registered, and the logging services. Every registration uses <c>TryAdd</c>: a service that the application registers before this call
+    /// wins, and one that it registers after this call replaces the package's on resolution.
+    /// </summary>
+    /// <param name="services">The service collection.</param>
+    /// <returns>The service collection for chaining.</returns>
+    public static IServiceCollection AddBlueprintTenantTimeZones(this IServiceCollection services)
+    {
+        services.AddLogging();
+        services.TryAddScoped<ITenantService, TenantService>();
+        services.TryAddScoped<ITenantTimeZoneStore, NoOpTenantTimeZoneStore>();
+        services.TryAddScoped<ITenantTimeZoneProvider, TenantTimeZoneProvider>();
         return services;
     }
 
