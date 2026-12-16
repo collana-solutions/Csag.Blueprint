@@ -20,7 +20,11 @@ public static class ServiceCollectionExtensions
     public static IServiceCollection AddBlueprintTenancyRuntime(this IServiceCollection services)
     {
         services.AddScoped<ITenantService, TenantService>();
-        services.AddBlueprintTenantTimeZones();
+
+        // The tenant zone of a host without the tenant manager is UTC. AddBlueprintTenantManager puts the provider
+        // that reads the database in the place of this fallback. TryAdd, so a provider that is registered before
+        // this call wins.
+        services.TryAddSingleton<ITenantTimeZoneProvider, UtcTenantTimeZoneProvider>();
 
         // Clock seam shared by every blueprint service that stamps or compares time. TryAdd, so a
         // TimeProvider registered before this call (a FakeTimeProvider in tests) wins.
@@ -36,24 +40,6 @@ public static class ServiceCollectionExtensions
         // DbContext instances. Consumers resolve it from here when wiring their DbContext factory.
         services.AddSingleton<AuditableTimestampInterceptor>();
 
-        return services;
-    }
-
-    /// <summary>
-    /// Adds the package's scoped <see cref="ITenantTimeZoneProvider"/> and an <see cref="ITenantTimeZoneStore"/> that
-    /// knows no zone, so every tenant is in UTC until the application registers its own store. The provider reads the
-    /// current tenant and logs, so this also adds <see cref="TenantService"/> as the <see cref="ITenantService"/> when
-    /// none is registered, and the logging services. Every registration uses <c>TryAdd</c>: a service that the application registers before this call
-    /// wins, and one that it registers after this call replaces the package's on resolution.
-    /// </summary>
-    /// <param name="services">The service collection.</param>
-    /// <returns>The service collection for chaining.</returns>
-    public static IServiceCollection AddBlueprintTenantTimeZones(this IServiceCollection services)
-    {
-        services.AddLogging();
-        services.TryAddScoped<ITenantService, TenantService>();
-        services.TryAddScoped<ITenantTimeZoneStore, NoOpTenantTimeZoneStore>();
-        services.TryAddScoped<ITenantTimeZoneProvider, TenantTimeZoneProvider>();
         return services;
     }
 
@@ -80,6 +66,18 @@ public static class ServiceCollectionExtensions
         services.AddScoped<ITenantRoleService, TenantRoleService<TUser, TTenant, TContext>>();
         services.AddScoped<ITenantPermissionService, TenantPermissionService<TUser, TTenant, TContext>>();
         services.AddScoped<ITenantAuthorizationResolver, TenantAuthorizationResolver>();
+
+        // The tenant zone comes from the tenant's row, so the UTC fallback goes. A provider that the application
+        // registered stays: TryAdd does not replace it. The later TryAdd of the fallback finds this provider and
+        // adds nothing.
+        var fallback = services.FirstOrDefault(d =>
+            d.ServiceType == typeof(ITenantTimeZoneProvider) && d.ImplementationType == typeof(UtcTenantTimeZoneProvider));
+        if (fallback is not null)
+        {
+            services.Remove(fallback);
+        }
+
+        services.TryAddScoped<ITenantTimeZoneProvider, TenantTimeZoneProvider<TContext>>();
         return services;
     }
 }

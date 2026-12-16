@@ -230,7 +230,7 @@ public sealed class TestHostDataSeeder
         var exists = await this.dbContext.Tenants.AnyAsync(t => t.Id == tenantId, cancellationToken);
         if (!exists)
         {
-            this.dbContext.Tenants.Add(new TestTenant { Id = tenantId, Name = name });
+            this.dbContext.Tenants.Add(new TestTenant { Id = tenantId, Name = name, TimeZoneId = "UTC" });
             await this.dbContext.SaveChangesAsync(cancellationToken);
         }
     }

@@ -66,3 +66,9 @@ One family of bearer tokens with its own validating scheme.
 
 **Selector**:
 A scheme that forwards each request to exactly one other scheme: the `Bearer` selector to one token kind, the `SessionOrBearer` selector to either the session cookie or `Bearer`.
+
+### Time zones
+
+**Tenant zone**:
+The time zone of a tenant: the zone of the place whose clock gives the tenant's local readings their meaning, and the zone that decides what "today" is for the tenant. Every tenant has one. A place without its own zone uses it. It is UTC when this host cannot resolve it.
+_Avoid_: Default time zone, server time zone, tenant time zone setting

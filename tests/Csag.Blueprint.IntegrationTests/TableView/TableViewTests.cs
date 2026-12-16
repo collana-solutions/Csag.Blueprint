@@ -499,9 +499,9 @@ public sealed class TableViewTests(AppFixture app) : IntegrationTestBase(app)
     }
 
     [Fact]
-    public async Task DataEndpoint_InstantDateRangeWithoutZone_SpansUtcDaysWhenTenantHasNoZoneAsync()
+    public async Task DataEndpoint_InstantDateRangeWithoutZone_SpansUtcDaysWhenTheTenantIsInUtcAsync()
     {
-        // The host registers no ITenantTimeZoneStore, so no tenant stores a zone and the provider answers UTC.
+        // The test host seeds its tenants in UTC.
         var createdAt = await this.GetCreatedAtAsync("City Bike");
         var date = DateOnly.FromDateTime(createdAt.UtcDateTime).ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
 
@@ -526,7 +526,7 @@ public sealed class TableViewTests(AppFixture app) : IntegrationTestBase(app)
         var worksheet = workbook.Worksheet(1);
 
         // Columns follow the definition: ..., AcquiredAt (local reading), CreatedAt (instant). Their headers
-        // name their zones: the tenant's for the reading (UTC, as the host registers no store), the
+        // name their zones: the tenant's for the reading (UTC, as the test host seeds its tenants), the
         // requested one for the instant.
         worksheet.Cell(1, 7).GetString().ShouldBe("Acquired At (UTC)");
         worksheet.Cell(2, 7).DataType.ShouldBe(XLDataType.DateTime);
@@ -542,7 +542,7 @@ public sealed class TableViewTests(AppFixture app) : IntegrationTestBase(app)
     public async Task DataEndpoint_WellFormedZoneUnknownToHost_FallsBackToTenantZoneAsync()
     {
         // A browser can know zones this host's time zone data does not yet. Such a zone is no error: the
-        // request is evaluated in the tenant's zone, UTC here since the host registers no store.
+        // request is evaluated in the tenant's zone, UTC here, as the test host seeds its tenants.
         var createdAt = await this.GetCreatedAtAsync("City Bike");
         var utcDate = DateOnly.FromDateTime(createdAt.UtcDateTime).ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
 

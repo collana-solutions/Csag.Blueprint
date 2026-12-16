@@ -11,6 +11,11 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 public sealed class BlueprintTenantConfiguration<TTenant> : IEntityTypeConfiguration<BlueprintTenant>
     where TTenant : BlueprintTenant
 {
+    /// <summary>
+    /// The length of the <c>TimeZoneId</c> column; the longest id in the tz database has 32 characters.
+    /// </summary>
+    private const int TimeZoneIdMaxLength = 100;
+
     /// <inheritdoc/>
     public void Configure(EntityTypeBuilder<BlueprintTenant> builder)
     {
@@ -20,6 +25,7 @@ public sealed class BlueprintTenantConfiguration<TTenant> : IEntityTypeConfigura
 
         builder.HasKey(e => e.Id);
         builder.Property(e => e.Name).HasMaxLength(200).IsRequired();
+        builder.Property(e => e.TimeZoneId).HasMaxLength(TimeZoneIdMaxLength).IsRequired();
 
         builder.HasIndex(e => e.Name);
 

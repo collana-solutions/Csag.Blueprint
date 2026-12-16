@@ -19,7 +19,9 @@ public interface ITenantManager<TUser, TTenant> : ITenantMembershipChecker
     /// <param name="tenant">The prepared tenant entity to create.</param>
     /// <param name="userIds">The desired set of user IDs for tenant membership.</param>
     /// <param name="cancellationToken">Cancellation token.</param>
-    /// <returns>The operation result.</returns>
+    /// <returns>
+    /// The operation result. A failure when this host cannot resolve the tenant's <c>TimeZoneId</c>; nothing is saved.
+    /// </returns>
     Task<TenantOperationResult> CreateTenantAsync(TTenant tenant, IReadOnlyCollection<Guid> userIds, CancellationToken cancellationToken = default);
 
     /// <summary>
@@ -28,7 +30,9 @@ public interface ITenantManager<TUser, TTenant> : ITenantMembershipChecker
     /// <param name="tenant">The prepared tenant entity to update.</param>
     /// <param name="userIds">The desired set of user IDs for tenant membership.</param>
     /// <param name="cancellationToken">Cancellation token.</param>
-    /// <returns>The operation result.</returns>
+    /// <returns>
+    /// The operation result. A failure when this host cannot resolve the tenant's <c>TimeZoneId</c>; nothing is saved.
+    /// </returns>
     Task<TenantOperationResult> UpdateTenantAsync(TTenant tenant, IReadOnlyCollection<Guid> userIds, CancellationToken cancellationToken = default);
 
     /// <summary>

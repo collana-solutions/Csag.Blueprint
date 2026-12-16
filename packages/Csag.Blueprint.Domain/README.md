@@ -57,7 +57,7 @@ This is the line to hold when extending the packages. If a new type would need t
 | --- | --- |
 | `BlueprintUser` | Shared base user type extending ASP.NET Core Identity user infrastructure. |
 | `BlueprintRole` | Shared base role type extending ASP.NET Core Identity role infrastructure. |
-| `BlueprintTenant` | Shared base tenant type for multi-tenant applications. |
+| `BlueprintTenant` | Shared base tenant type for multi-tenant applications. It holds the tenant zone, the required IANA id `TimeZoneId`. |
 
 ### Shared blueprint-owned entities
 

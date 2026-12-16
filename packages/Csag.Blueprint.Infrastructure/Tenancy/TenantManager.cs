@@ -2,6 +2,7 @@ namespace Csag.Blueprint.Infrastructure.Tenancy;
 
 using Csag.Blueprint.Application.Abstractions.Services;
 using Csag.Blueprint.Domain.Entities;
+using Csag.Blueprint.Domain.Time;
 using Microsoft.EntityFrameworkCore;
 
 /// <summary>
@@ -41,6 +42,11 @@ public class TenantManager<TUser, TTenant, TContext> : ITenantManager<TUser, TTe
         ArgumentNullException.ThrowIfNull(tenant);
         ArgumentNullException.ThrowIfNull(userIds);
 
+        if (UnresolvableTimeZone(tenant) is { } failure)
+        {
+            return Task.FromResult(failure);
+        }
+
         return InternalAsync();
 
         async Task<TenantOperationResult> InternalAsync()
@@ -75,6 +81,11 @@ public class TenantManager<TUser, TTenant, TContext> : ITenantManager<TUser, TTe
     {
         ArgumentNullException.ThrowIfNull(tenant);
         ArgumentNullException.ThrowIfNull(userIds);
+
+        if (UnresolvableTimeZone(tenant) is { } failure)
+        {
+            return Task.FromResult(failure);
+        }
 
         return InternalAsync();
 
@@ -208,6 +219,13 @@ public class TenantManager<TUser, TTenant, TContext> : ITenantManager<TUser, TTe
         await this.dbContext.SaveChangesAsync(cancellationToken);
         return TenantOperationResult.Success();
     }
+
+    // The tenant zone decides the tenant's "today" and its place times, so a tenant is not saved with a zone that
+    // this host cannot resolve. The tenant would be in UTC, with only a log entry to say so.
+    private static TenantOperationResult? UnresolvableTimeZone(TTenant tenant)
+        => TimeZones.TryFindIanaTimeZone(tenant.TimeZoneId, out _)
+            ? null
+            : TenantOperationResult.Failure($"The time zone '{tenant.TimeZoneId}' is not an IANA time zone that this host can resolve.");
 
     private async Task SyncMembersInternalAsync(
         Guid tenantId,

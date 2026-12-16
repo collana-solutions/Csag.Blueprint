@@ -44,7 +44,7 @@ expire by; see the Infrastructure package's *Cookie sessions*. In the same way i
 - distributed cache registration
 - anti-forgery services
 - the country catalog (`AddBlueprintCountries`)
-- the `TimeProvider` and the tenant zone services (`AddBlueprintTenantTimeZones`), each with `TryAdd`
+- the `TimeProvider` and the UTC `ITenantTimeZoneProvider` fallback, each with `TryAdd`
 
 The optional `BlueprintServicesOptions` callback gives the application two hooks.
 `FastEndpointsAdditionalAssemblies` finds endpoints and command/event handlers outside the entry
