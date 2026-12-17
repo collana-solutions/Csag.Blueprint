@@ -1,5 +1,13 @@
 # @collana-solutions/csag-blueprint-testing
 
+## 0.16.0
+
+### Patch Changes
+
+- [#117](https://github.com/collana-solutions/Csag.Blueprint/pull/117) [`47b6cfd`](https://github.com/collana-solutions/Csag.Blueprint/commit/47b6cfdbe9e0bc6f6704cf9be6c27c189fd99350) Thanks [@dependabot](https://github.com/apps/dependabot)! - Bump Microsoft.Bcl.Cryptography from 10.0.2 to 10.0.16
+
+- [#116](https://github.com/collana-solutions/Csag.Blueprint/pull/116) [`759c2b6`](https://github.com/collana-solutions/Csag.Blueprint/commit/759c2b6cd754df18868320c805a7d0db9b0889b0) Thanks [@dependabot](https://github.com/apps/dependabot)! - Bump Microsoft.Extensions.Identity.Core from 10.0.13 to 10.0.16
+
 ## 0.15.0
 
 No changes in this release.
