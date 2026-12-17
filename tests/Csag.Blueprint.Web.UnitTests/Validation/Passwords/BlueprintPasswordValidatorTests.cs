@@ -82,6 +82,66 @@ public sealed class BlueprintPasswordValidatorTests
         result.Errors.ShouldHaveSingleItem().Code.ShouldBe(PasswordScreeningErrorCodes.ContainsAccountName);
     }
 
+    [Theory]
+    [InlineData("Sunrise-M3ier-2026")]
+    [InlineData("Orbit-4NNA-Lamp")]
+    [InlineData("AnnaMeier-Orbit!")]
+    public async Task ValidateAsync_PasswordWithAPartOfTheDisplayName_FailsAsync(string password)
+    {
+        var validator = CreateValidator<DisplayNamedTestUser>(new StubBreachedPasswordChecker(BreachCheckResult.NotBreached));
+        var user = new DisplayNamedTestUser("Anna Meier");
+
+        var result = await validator.ValidateAsync(CreateUserManager(user, "login-x7q@example.com"), user, password);
+
+        var error = result.Errors.ShouldHaveSingleItem();
+        error.Code.ShouldBe(PasswordScreeningErrorCodes.ContainsAccountName);
+        error.Description.ShouldBe("Password must not contain your email address or user name");
+    }
+
+    [Fact]
+    public async Task ValidateAsync_DisplayNameSplitAtSeparators_ChecksEachPartAsync()
+    {
+        var validator = CreateValidator<DisplayNamedTestUser>(new StubBreachedPasswordChecker(BreachCheckResult.NotBreached));
+        var user = new DisplayNamedTestUser("Anna-Marie O_Brienson");
+
+        var result = await validator.ValidateAsync(CreateUserManager(user, "login-x7q@example.com"), user, "Sunrise-Brienson-2026");
+
+        result.Errors.ShouldHaveSingleItem().Code.ShouldBe(PasswordScreeningErrorCodes.ContainsAccountName);
+    }
+
+    [Fact]
+    public async Task ValidateAsync_PasswordWithAShortPartOfTheDisplayName_SucceedsAsync()
+    {
+        var validator = CreateValidator<DisplayNamedTestUser>(new StubBreachedPasswordChecker(BreachCheckResult.NotBreached));
+        var user = new DisplayNamedTestUser("Tim Li");
+
+        var result = await validator.ValidateAsync(CreateUserManager(user, "login-x7q@example.com"), user, "Optimistic-Lilac-42");
+
+        result.Succeeded.ShouldBeTrue();
+    }
+
+    [Fact]
+    public async Task ValidateAsync_DisplayNameThatRepeatsTheEmail_GivesOneErrorAsync()
+    {
+        var validator = CreateValidator<DisplayNamedTestUser>(new StubBreachedPasswordChecker(BreachCheckResult.NotBreached));
+        var user = new DisplayNamedTestUser("anna.meier@example.com");
+
+        var result = await validator.ValidateAsync(CreateUserManager(user, "anna.meier@example.com"), user, "AnnaMeier-Orbit!");
+
+        result.Errors.ShouldHaveSingleItem().Code.ShouldBe(PasswordScreeningErrorCodes.ContainsAccountName);
+    }
+
+    [Fact]
+    public async Task ValidateAsync_UserTypeWithoutADisplayName_ChecksEmailAndUserNameOnlyAsync()
+    {
+        var validator = CreateValidator<PlainTestUser>(new StubBreachedPasswordChecker(BreachCheckResult.NotBreached));
+        var user = new PlainTestUser();
+
+        var result = await validator.ValidateAsync(CreateUserManager(user, "login-x7q@example.com"), user, "Sunrise-Meier-2026");
+
+        result.Succeeded.ShouldBeTrue();
+    }
+
     [Fact]
     public async Task ValidateAsync_PasswordWithAShortPartOfTheEmail_SucceedsAsync()
     {
@@ -203,6 +263,13 @@ public sealed class BlueprintPasswordValidatorTests
         return new BlueprintPasswordValidator<TestUser>(securitySettings, checker, localizer);
     }
 
+    private static BlueprintPasswordValidator<TUser> CreateValidator<TUser>(IBreachedPasswordChecker checker)
+        where TUser : class
+    {
+        var securitySettings = MicrosoftOptions.Create(new SecuritySettings { PasswordSettings = new PasswordSettings { ContextSpecificWords = [] } });
+        return new BlueprintPasswordValidator<TUser>(securitySettings, checker);
+    }
+
     private static UserManager<TestUser> CreateUserManager(string? email, string? userName = null)
     {
         var store = new Mock<IUserStore<TestUser>>();
@@ -211,6 +278,17 @@ public sealed class BlueprintPasswordValidatorTests
             .Setup(s => s.GetEmailAsync(It.IsAny<TestUser>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(email);
         return new UserManager<TestUser>(store.Object, null!, null!, null!, null!, null!, null!, null!, null!);
+    }
+
+    private static UserManager<TUser> CreateUserManager<TUser>(TUser user, string email)
+        where TUser : class
+    {
+        var store = new Mock<IUserStore<TUser>>();
+        store.Setup(s => s.GetUserNameAsync(user, It.IsAny<CancellationToken>())).ReturnsAsync(email);
+        store.As<IUserEmailStore<TUser>>()
+            .Setup(s => s.GetEmailAsync(user, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(email);
+        return new UserManager<TUser>(store.Object, null!, null!, null!, null!, null!, null!, null!, null!);
     }
 
     private sealed class StubBreachedPasswordChecker(BreachCheckResult result) : IBreachedPasswordChecker

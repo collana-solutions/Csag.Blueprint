@@ -1,5 +1,6 @@
 namespace Csag.Blueprint.Web.Validation.Passwords;
 
+using Csag.Blueprint.Domain.Entities;
 using Csag.Blueprint.Web.Options.Api.Security;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Localization;
@@ -50,8 +51,10 @@ public sealed class BlueprintPasswordValidator<TUser> : IPasswordValidator<TUser
 
     /// <summary>
     /// Returns the email local part and the user name, each whole and split at common separators, so
-    /// <c>anna.meier@example.com</c> keeps <c>Meier2026!</c> out as well as <c>AnnaMeier!</c>. Names
-    /// shorter than <see cref="MinimumAccountNameLength"/> are left out.
+    /// <c>anna.meier@example.com</c> keeps <c>Meier2026!</c> out as well as <c>AnnaMeier!</c>. A
+    /// <see cref="BlueprintUser"/> adds its display name, split at white space and the same separators,
+    /// so "Anna Meier" keeps <c>Anna2026!</c> out. Names shorter than <see cref="MinimumAccountNameLength"/>
+    /// are left out, and a name that repeats an earlier one is listed once.
     /// </summary>
     private static async Task<List<string>> GetAccountNamesAsync(UserManager<TUser> manager, TUser user)
     {
@@ -61,18 +64,35 @@ public sealed class BlueprintPasswordValidator<TUser> : IPasswordValidator<TUser
         var names = new List<string>();
         foreach (var value in new[] { email, await manager.GetUserNameAsync(user) })
         {
-            if (string.IsNullOrWhiteSpace(value))
-            {
-                continue;
-            }
-
-            var at = value.IndexOf('@', StringComparison.Ordinal);
-            var localPart = at >= 0 ? value[..at] : value;
-            names.Add(localPart);
-            names.AddRange(localPart.Split(AccountNameSeparators, StringSplitOptions.RemoveEmptyEntries));
+            AddNameParts(names, value);
         }
 
-        return [.. names.Where(name => ContextSpecificWordMatcher.Normalize(name).Length >= MinimumAccountNameLength)];
+        // Only the package's user base type exposes a display name. It falls back to the email address,
+        // so each word gets the same local-part rule as the email address itself.
+        if (user is BlueprintUser { DisplayName: { } displayName })
+        {
+            foreach (var word in displayName.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries))
+            {
+                AddNameParts(names, word);
+            }
+        }
+
+        return [.. names
+            .Where(name => ContextSpecificWordMatcher.Normalize(name).Length >= MinimumAccountNameLength)
+            .Distinct(StringComparer.OrdinalIgnoreCase)];
+    }
+
+    private static void AddNameParts(List<string> names, string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return;
+        }
+
+        var at = value.IndexOf('@', StringComparison.Ordinal);
+        var localPart = at >= 0 ? value[..at] : value;
+        names.Add(localPart);
+        names.AddRange(localPart.Split(AccountNameSeparators, StringSplitOptions.RemoveEmptyEntries));
     }
 
     /// <summary>
