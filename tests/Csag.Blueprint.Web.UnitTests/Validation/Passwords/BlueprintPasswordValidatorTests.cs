@@ -63,11 +63,23 @@ public sealed class BlueprintPasswordValidatorTests
     {
         var validator = CreateValidator(new StubBreachedPasswordChecker(BreachCheckResult.NotBreached), contextSpecificWords: ["collana"]);
 
-        var result = await validator.ValidateAsync(CreateUserManager("anna.meier@example.com"), new TestUser(), "C0ll4na-Sunrise-2026");
+        var result = await validator.ValidateAsync(CreateUserManager("anna.meier@example.com"), new TestUser(), "C0ll4na-2026!");
 
         var error = result.Errors.ShouldHaveSingleItem();
         error.Code.ShouldBe(PasswordScreeningErrorCodes.ContainsContextWord);
-        error.Description.ShouldBe("Password must not contain \"collana\"");
+        error.Description.ShouldBe("This password is too close to \"collana\". Choose one that is harder to guess");
+    }
+
+    [Fact]
+    public async Task ValidateAsync_PasswordThatOnlyContainsAContextWord_SucceedsAsync()
+    {
+        var checker = new StubBreachedPasswordChecker(BreachCheckResult.NotBreached);
+        var validator = CreateValidator(checker, contextSpecificWords: ["collana"]);
+
+        var result = await validator.ValidateAsync(CreateUserManager("anna.meier@example.com"), new TestUser(), "C0ll4na-Sunrise-2026");
+
+        result.Succeeded.ShouldBeTrue();
+        checker.Calls.ShouldBe(1);
     }
 
     [Theory]

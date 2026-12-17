@@ -229,10 +229,20 @@ public sealed class PasswordRuleBuilderExtensionsTests
     {
         var validator = CreateValidator(CreatePasswordSettings(settings => settings.ContextSpecificWords = ["csag", "collana"]));
 
-        var result = validator.TestValidate(new PasswordModel { Password = "C0ll4na-Sunrise-2026" });
+        var result = validator.TestValidate(new PasswordModel { Password = "C0ll4na-2026!" });
 
         result.ShouldHaveValidationErrorFor(x => x.Password)
-            .WithErrorMessage("Password must not contain \"collana\"");
+            .WithErrorMessage("This password is too close to \"collana\". Choose one that is harder to guess");
+    }
+
+    [Fact]
+    public void Validate_PasswordThatOnlyContainsAContextWord_Passes()
+    {
+        var validator = CreateValidator(CreatePasswordSettings(settings => settings.ContextSpecificWords = ["csag", "collana"]));
+
+        var result = validator.TestValidate(new PasswordModel { Password = "C0ll4na-Sunrise-2026" });
+
+        result.ShouldNotHaveAnyValidationErrors();
     }
 
     [Fact]

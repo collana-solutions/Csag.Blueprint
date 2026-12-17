@@ -119,7 +119,7 @@ public sealed class BlueprintPasswordValidator<TUser> : IPasswordValidator<TUser
             errors.Add(new IdentityError { Code = PasswordScreeningErrorCodes.TooCommon, Description = PasswordScreeningMessages.TooCommon(this.localizer) });
         }
 
-        var contextWord = ContextSpecificWordMatcher.FindWord(password, passwordSettings.ContextSpecificWords);
+        var contextWord = ContextSpecificWordMatcher.FindComposingWord(password, passwordSettings.ContextSpecificWords);
         if (contextWord is not null)
         {
             errors.Add(new IdentityError { Code = PasswordScreeningErrorCodes.ContainsContextWord, Description = PasswordScreeningMessages.ContainsContextWord(this.localizer, contextWord) });

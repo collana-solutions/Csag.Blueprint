@@ -271,11 +271,17 @@ passwords (Mark Burnett, 2015), as [SecLists](https://github.com/danielmiessler/
 license. `scripts/build-common-passwords.mjs` builds it from a pinned SecLists commit.
 
 **Context-specific words.** `Blueprint:Security:PasswordSettings:ContextSpecificWords` lists the organisation,
-product and application names a password must not contain. Matching ignores case, separators and common
-substitutions (`C0ll4na-2026!` contains `collana`). Each word needs at least 3 letters or digits, which startup
-validation enforces. The Identity validator also refuses the account's email local part and user name, whole or by
-their parts (`anna.meier@example.com` refuses `Meier2026!`). A name or part needs 4 or more letters, so
-`tim@example.com` does not refuse `Optimistic-Orbit-42`.
+product and application names that a password must not be made of. A password is refused when each of its
+characters is a part of a listed word or is filler. A character that is not a letter is filler. Matching ignores
+case, separators and common substitutions, and a digit or symbol that can stand for a letter counts as that
+letter or as filler, whichever completes the match. With `collana` listed, `C0ll4na-2026!` and
+`Collana-Collana` are refused. A passphrase that holds the word next to other words, such as
+`C0ll4na-Sunrise-2026`, is accepted. A word with a short suffix of letters, such as `collanaabc`, is accepted
+too: the common-password list and the breach check stay responsible for such passwords. Each word needs at least
+3 letters or digits, which startup validation enforces. `ContextSpecificWordMatcher.FindWord` still finds a word
+anywhere in a text, and the account check uses it. The Identity validator also refuses the account's email local
+part and user name, whole or by their parts (`anna.meier@example.com` refuses `Meier2026!`). A name or part needs
+4 or more letters, so `tim@example.com` does not refuse `Optimistic-Orbit-42`.
 
 **Breached passwords.** `Blueprint:Security:PasswordSettings:BreachCheck` configures the check:
 
@@ -299,7 +305,7 @@ them:
 | Key | English fallback | Identity error code |
 | --- | --- | --- |
 | `Validation.PasswordTooCommon` | This password is too common. Choose one that is harder to guess | `PasswordTooCommon` |
-| `Validation.PasswordContainsContextWord` | Password must not contain "{Word}" | `PasswordContainsContextWord` |
+| `Validation.PasswordContainsContextWord` | This password is too close to "{Word}". Choose one that is harder to guess | `PasswordContainsContextWord` |
 | `Validation.PasswordContainsAccountName` | Password must not contain your email address or user name | `PasswordContainsAccountName` |
 | `Validation.PasswordBreached` | This password has appeared in a data breach. Choose a different one | `PasswordBreached` |
 | `Validation.PasswordBreachCheckUnavailable` | The password could not be checked right now. Try again in a few minutes | `PasswordBreachCheckUnavailable` |
