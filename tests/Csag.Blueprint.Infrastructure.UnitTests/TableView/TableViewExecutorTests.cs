@@ -4,7 +4,6 @@ using Csag.Blueprint.Application.Abstractions.Services;
 using Csag.Blueprint.Application.TableView;
 using Csag.Blueprint.Domain.Time;
 using Csag.Blueprint.Infrastructure.TableView;
-using Csag.Blueprint.Infrastructure.Tenancy;
 using Csag.Blueprint.Tests.Shared.Database;
 using Csag.Blueprint.Tests.Shared.Entities;
 using Csag.Blueprint.Tests.Shared.Helpers;
@@ -21,7 +20,7 @@ public sealed class TableViewExecutorTests
         // Arrange
         using var scope = TestDbContextFactory.CreateInMemoryDbContext();
         SeedTestData(scope.Context);
-        var executor = new TableViewExecutor(new UtcTenantTimeZoneProvider());
+        var executor = new TableViewExecutor(new RecordingTenantTimeZoneProvider(TimeZoneInfo.Utc));
         var definition = new TestVehicleTableViewDefinition();
         var query = scope.Context.Vehicles.AsNoTracking();
 
@@ -48,7 +47,7 @@ public sealed class TableViewExecutorTests
         // Arrange
         using var scope = TestDbContextFactory.CreateInMemoryDbContext();
         SeedTestData(scope.Context);
-        var executor = new TableViewExecutor(new UtcTenantTimeZoneProvider());
+        var executor = new TableViewExecutor(new RecordingTenantTimeZoneProvider(TimeZoneInfo.Utc));
         var definition = new TestVehicleTableViewDefinition();
         var query = scope.Context.Vehicles.AsNoTracking();
 
@@ -75,7 +74,7 @@ public sealed class TableViewExecutorTests
         // Arrange
         using var scope = TestDbContextFactory.CreateInMemoryDbContext();
         SeedTestData(scope.Context);
-        var executor = new TableViewExecutor(new UtcTenantTimeZoneProvider());
+        var executor = new TableViewExecutor(new RecordingTenantTimeZoneProvider(TimeZoneInfo.Utc));
         var definition = new TestVehicleTableViewDefinition();
         var query = scope.Context.Vehicles.AsNoTracking();
 
@@ -102,7 +101,7 @@ public sealed class TableViewExecutorTests
         // Arrange
         using var scope = TestDbContextFactory.CreateInMemoryDbContext();
         SeedTestData(scope.Context);
-        var executor = new TableViewExecutor(new UtcTenantTimeZoneProvider());
+        var executor = new TableViewExecutor(new RecordingTenantTimeZoneProvider(TimeZoneInfo.Utc));
         var definition = new TestVehicleTableViewDefinition();
         var query = scope.Context.Vehicles.AsNoTracking();
         var filters = new Dictionary<string, string> { { "Name", "Cargo" } };
@@ -131,7 +130,7 @@ public sealed class TableViewExecutorTests
         // Arrange
         using var scope = TestDbContextFactory.CreateInMemoryDbContext();
         SeedTestData(scope.Context);
-        var executor = new TableViewExecutor(new UtcTenantTimeZoneProvider());
+        var executor = new TableViewExecutor(new RecordingTenantTimeZoneProvider(TimeZoneInfo.Utc));
         var definition = new TestVehicleTableViewDefinition();
         var query = scope.Context.Vehicles.AsNoTracking();
         var filters = new Dictionary<string, string> { { "IsActive", "true" } };
@@ -160,7 +159,7 @@ public sealed class TableViewExecutorTests
         // Arrange
         using var scope = TestDbContextFactory.CreateInMemoryDbContext();
         SeedTestData(scope.Context);
-        var executor = new TableViewExecutor(new UtcTenantTimeZoneProvider());
+        var executor = new TableViewExecutor(new RecordingTenantTimeZoneProvider(TimeZoneInfo.Utc));
         var definition = new TestVehicleTableViewDefinition();
         var query = scope.Context.Vehicles.AsNoTracking();
         var filters = new Dictionary<string, string> { { "Kind", "Scooter" } };
@@ -189,7 +188,7 @@ public sealed class TableViewExecutorTests
         // Arrange
         using var scope = TestDbContextFactory.CreateInMemoryDbContext();
         SeedTestData(scope.Context);
-        var executor = new TableViewExecutor(new UtcTenantTimeZoneProvider());
+        var executor = new TableViewExecutor(new RecordingTenantTimeZoneProvider(TimeZoneInfo.Utc));
         var definition = new TestVehicleTableViewDefinition();
         var query = scope.Context.Vehicles.AsNoTracking();
         var filters = new Dictionary<string, string> { { "Capacity", "4-6" } };
@@ -218,7 +217,7 @@ public sealed class TableViewExecutorTests
         // Arrange
         using var scope = TestDbContextFactory.CreateInMemoryDbContext();
         SeedTestData(scope.Context);
-        var executor = new TableViewExecutor(new UtcTenantTimeZoneProvider());
+        var executor = new TableViewExecutor(new RecordingTenantTimeZoneProvider(TimeZoneInfo.Utc));
         var definition = new TestVehicleTableViewDefinition();
         var query = scope.Context.Vehicles.AsNoTracking();
 
@@ -246,7 +245,7 @@ public sealed class TableViewExecutorTests
         // Arrange
         using var scope = TestDbContextFactory.CreateInMemoryDbContext();
         SeedTestData(scope.Context);
-        var executor = new TableViewExecutor(new UtcTenantTimeZoneProvider());
+        var executor = new TableViewExecutor(new RecordingTenantTimeZoneProvider(TimeZoneInfo.Utc));
         var definition = new TestVehicleTableViewDefinition();
         var query = scope.Context.Vehicles.AsNoTracking();
 
@@ -274,7 +273,7 @@ public sealed class TableViewExecutorTests
         // Arrange
         using var scope = TestDbContextFactory.CreateInMemoryDbContext();
         SeedTestData(scope.Context);
-        var executor = new TableViewExecutor(new UtcTenantTimeZoneProvider());
+        var executor = new TableViewExecutor(new RecordingTenantTimeZoneProvider(TimeZoneInfo.Utc));
         var definition = new TestVehicleTableViewDefinition();
         var query = scope.Context.Vehicles.AsNoTracking();
         var filters = new Dictionary<string, string> { { "IsActive", "true" } };
@@ -306,7 +305,7 @@ public sealed class TableViewExecutorTests
         // Arrange
         using var scope = TestDbContextFactory.CreateInMemoryDbContext();
         SeedTestData(scope.Context);
-        var executor = new TableViewExecutor(new UtcTenantTimeZoneProvider());
+        var executor = new TableViewExecutor(new RecordingTenantTimeZoneProvider(TimeZoneInfo.Utc));
         var definition = new TestVehicleTableViewDefinition();
         var query = scope.Context.Vehicles.AsNoTracking();
         var filters = new Dictionary<string, string> { { "IsActive", "true" } };
@@ -334,7 +333,7 @@ public sealed class TableViewExecutorTests
         // Arrange — two Scooter vehicles with the same Kind but different PricePerHour.
         using var scope = TestDbContextFactory.CreateInMemoryDbContext();
         SeedTestData(scope.Context);
-        var executor = new TableViewExecutor(new UtcTenantTimeZoneProvider());
+        var executor = new TableViewExecutor(new RecordingTenantTimeZoneProvider(TimeZoneInfo.Utc));
         var definition = new TestVehicleTableViewDefinition();
         var query = scope.Context.Vehicles.AsNoTracking();
 
@@ -370,7 +369,7 @@ public sealed class TableViewExecutorTests
         // Arrange
         using var scope = TestDbContextFactory.CreateInMemoryDbContext();
         SeedTestData(scope.Context);
-        var executor = new TableViewExecutor(new UtcTenantTimeZoneProvider());
+        var executor = new TableViewExecutor(new RecordingTenantTimeZoneProvider(TimeZoneInfo.Utc));
         var definition = new TestVehicleTableViewDefinition();
         var query = scope.Context.Vehicles.AsNoTracking();
 
@@ -402,7 +401,7 @@ public sealed class TableViewExecutorTests
         // Arrange
         using var scope = TestDbContextFactory.CreateInMemoryDbContext();
         SeedTestData(scope.Context);
-        var executor = new TableViewExecutor(new UtcTenantTimeZoneProvider());
+        var executor = new TableViewExecutor(new RecordingTenantTimeZoneProvider(TimeZoneInfo.Utc));
         var definition = new TestVehicleTableViewDefinition();
         var query = scope.Context.Vehicles.AsNoTracking();
 
@@ -433,7 +432,7 @@ public sealed class TableViewExecutorTests
         // Arrange
         using var scope = TestDbContextFactory.CreateInMemoryDbContext();
         SeedTestData(scope.Context);
-        var executor = new TableViewExecutor(new UtcTenantTimeZoneProvider());
+        var executor = new TableViewExecutor(new RecordingTenantTimeZoneProvider(TimeZoneInfo.Utc));
         var definition = new TestVehicleTableViewDefinition();
         var query = scope.Context.Vehicles.AsNoTracking();
 
@@ -665,6 +664,12 @@ public sealed class TableViewExecutorTests
         public int Calls { get; private set; }
 
         public ValueTask<TimeZoneInfo> GetTimeZoneAsync(CancellationToken cancellationToken = default)
+        {
+            this.Calls++;
+            return ValueTask.FromResult(zone);
+        }
+
+        public ValueTask<TimeZoneInfo> GetTimeZoneAsync(Guid tenantId, CancellationToken cancellationToken = default)
         {
             this.Calls++;
             return ValueTask.FromResult(zone);

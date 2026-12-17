@@ -112,7 +112,7 @@ public sealed class TenantSaveInterceptorTests : IDisposable
         // must not touch them or require an ambient tenant to save them.
         using var scope = CreateContextScope();
         TenantContext.Clear();
-        var tenant = new TestTenant { Id = Guid.NewGuid(), Name = "Tenant Zero" };
+        var tenant = new TestTenant { Id = Guid.NewGuid(), Name = "Tenant Zero", TimeZoneId = "Europe/Zurich" };
 
         // Act
         scope.Context.Add(tenant);

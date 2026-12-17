@@ -26,8 +26,8 @@ public sealed class TenantScopedQueryFilterTests : IDisposable
             new DbContextOptionsBuilder<TenantScopedDbContext>().UseInMemoryDatabase(Guid.NewGuid().ToString()).Options);
 
         this.context.Tenants.AddRange(
-            new TestTenant { Id = TenantA, Name = "A" },
-            new TestTenant { Id = TenantB, Name = "B" });
+            new TestTenant { Id = TenantA, Name = "A", TimeZoneId = "Europe/Zurich" },
+            new TestTenant { Id = TenantB, Name = "B", TimeZoneId = "Europe/Zurich" });
         this.context.Set<Booking>().AddRange(
             new Booking { TenantId = TenantA, Reference = "a-live" },
             new Booking { TenantId = TenantA, Reference = "a-deleted", DeletedAt = DateTimeOffset.UnixEpoch },

@@ -88,7 +88,7 @@ public abstract class SessionTestBase(AppFixture app) : IntegrationTestBase(app)
     protected async Task<Guid> SeedTenantAsync(string name)
     {
         using var scope = this.App.CreateDbContextScope();
-        var tenant = new TestTenant { Id = Guid.NewGuid(), Name = name };
+        var tenant = new TestTenant { Id = Guid.NewGuid(), Name = name, TimeZoneId = "Europe/Zurich" };
         scope.Context.Tenants.Add(tenant);
         await scope.Context.SaveChangesAsync(TestContext.Current.CancellationToken);
         return tenant.Id;

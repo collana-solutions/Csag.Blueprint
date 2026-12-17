@@ -395,7 +395,7 @@ Expired service-account sessions are deleted by the job `AddBlueprintSessionInfr
 | Component | Purpose |
 | --- | --- |
 | `TenantService` / `TenantManager` | Reusable tenant access and membership logic. |
-| `UtcTenantTimeZoneProvider` | The `ITenantTimeZoneProvider` in effect until the application registers its own: every tenant is in UTC. `AddBlueprintTenancyRuntime` and `AddBlueprintTableViewCore` register it with `TryAdd`. |
+| `UtcTenantTimeZoneProvider` | The `ITenantTimeZoneProvider` of a host without the tenant manager: every tenant is in UTC. `AddBlueprintTenancyRuntime` and `AddBlueprintTableViewCore` register it with `TryAdd`. `AddBlueprintTenantManager` puts the scoped provider that reads `BlueprintTenant.TimeZoneId` in its place, unless the application registered its own provider. |
 | `BlueprintDbStringLocalizer` / `BlueprintDbStringLocalizerFactory` | Database-backed localization infrastructure. |
 | `PassThroughStringLocalizer` | Generation-mode localizer that returns keys as-is. |
 | `TranslationCacheKeys` | Cache key helpers for localization caching. |

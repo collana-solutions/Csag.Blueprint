@@ -21,8 +21,9 @@ public static class ServiceCollectionExtensions
     {
         services.AddScoped<ITenantService, TenantService>();
 
-        // Zone seam: the application registers the provider that reads the tenant's zone. TryAdd, so one
-        // registered before this call wins; one registered after replaces this fallback on resolution.
+        // The tenant zone of a host without the tenant manager is UTC. AddBlueprintTenantManager puts the provider
+        // that reads the database in the place of this fallback. TryAdd, so a provider that is registered before
+        // this call wins.
         services.TryAddSingleton<ITenantTimeZoneProvider, UtcTenantTimeZoneProvider>();
 
         // Clock seam shared by every blueprint service that stamps or compares time. TryAdd, so a
@@ -65,6 +66,18 @@ public static class ServiceCollectionExtensions
         services.AddScoped<ITenantRoleService, TenantRoleService<TUser, TTenant, TContext>>();
         services.AddScoped<ITenantPermissionService, TenantPermissionService<TUser, TTenant, TContext>>();
         services.AddScoped<ITenantAuthorizationResolver, TenantAuthorizationResolver>();
+
+        // The tenant zone comes from the tenant's row, so the UTC fallback goes. A provider that the application
+        // registered stays: TryAdd does not replace it. The later TryAdd of the fallback finds this provider and
+        // adds nothing.
+        var fallback = services.FirstOrDefault(d =>
+            d.ServiceType == typeof(ITenantTimeZoneProvider) && d.ImplementationType == typeof(UtcTenantTimeZoneProvider));
+        if (fallback is not null)
+        {
+            services.Remove(fallback);
+        }
+
+        services.TryAddScoped<ITenantTimeZoneProvider, TenantTimeZoneProvider<TContext>>();
         return services;
     }
 }

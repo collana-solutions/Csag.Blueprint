@@ -237,7 +237,9 @@ empty nullable values without consulting the parser.
 | `MustExistInTimeZone(timeZone)` | a local reading (`DateTime`) that is not in a spring-forward gap of the zone |
 
 FastEndpoints validators are singletons, so the zone-dependent rules take a delegate that resolves the zone on every
-validation, typically `(_, ct) => this.Resolve<ITenantTimeZoneProvider>().GetTimeZoneAsync(ct)`. They are
+validation, typically `(_, ct) => this.Resolve<ITenantTimeZoneProvider>().GetTimeZoneAsync(ct)`. A rule for a request
+that names a tenant, such as a platform request that runs in no tenant, passes the id of that tenant:
+`(a, ct) => this.Resolve<ITenantTimeZoneProvider>().GetTimeZoneAsync(a.TenantId, ct)`. The zone-dependent rules are
 asynchronous: FastEndpoints calls `ValidateAsync`, and a synchronous `Validate` throws.
 
 ### Password screening
