@@ -813,7 +813,7 @@
       "csag.blueprint.application": {
         "type": "Project",
         "dependencies": {
-          "Csag.Blueprint.Domain": "[0.15.0, )",
+          "Csag.Blueprint.Domain": "[0.16.0, )",
           "Microsoft.EntityFrameworkCore": "[10.0.13, )"
         }
       },
@@ -826,8 +826,8 @@
       "csag.blueprint.infrastructure": {
         "type": "Project",
         "dependencies": {
-          "Csag.Blueprint.Application": "[0.15.0, )",
-          "Csag.Blueprint.Domain": "[0.15.0, )",
+          "Csag.Blueprint.Application": "[0.16.0, )",
+          "Csag.Blueprint.Domain": "[0.16.0, )",
           "Csag.Extensions.Caching.Distributed": "[4.0.0, )",
           "Microsoft.AspNetCore.Authentication.JwtBearer": "[10.0.13, )",
           "Microsoft.AspNetCore.DataProtection.EntityFrameworkCore": "[10.0.13, )",
