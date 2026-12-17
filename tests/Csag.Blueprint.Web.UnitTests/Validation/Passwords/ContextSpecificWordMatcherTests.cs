@@ -114,11 +114,45 @@ public sealed class ContextSpecificWordMatcherTests
         ContextSpecificWordMatcher.FindComposingWord(password, ["admin", "abettg"]).ShouldBeNull();
     }
 
+    [Theory]
+    [InlineData("\U0001D412\U0001D42E\U0001D427-admin-2026")]
+    [InlineData("\U0001D412\U0001D42E\U0001D427admin")]
+    public void FindComposingWord_LetterOutsideTheBasicMultilingualPlane_CountsAsALetter(string password)
+    {
+        ContextSpecificWordMatcher.FindComposingWord(password, ["admin"]).ShouldBeNull();
+    }
+
+    [Fact]
+    public void FindComposingWord_OnlyLettersOutsideTheBasicMultilingualPlane_HaveNoMatch()
+    {
+        ContextSpecificWordMatcher.FindComposingWord("\U0001D412\U0001D42E\U0001D427", ["admin"]).ShouldBeNull();
+    }
+
+    [Fact]
+    public void FindComposingWord_SymbolOutsideTheBasicMultilingualPlane_IsFiller()
+    {
+        ContextSpecificWordMatcher.FindComposingWord("admin-\U0001F600-2026", ["admin"]).ShouldBe("admin");
+    }
+
+    [Theory]
+    [InlineData("a\u0301dmin2026")]
+    [InlineData("\u00E1dmin2026")]
+    public void FindComposingWord_AccentedLetter_IsALetterInEveryUnicodeForm(string password)
+    {
+        ContextSpecificWordMatcher.FindComposingWord(password, ["admin"]).ShouldBeNull();
+    }
+
+    [Fact]
+    public void FindComposingWord_LoneSurrogate_DoesNotThrow()
+    {
+        ContextSpecificWordMatcher.FindComposingWord("admin-\uD800-2026", ["admin"]).ShouldBe("admin");
+    }
+
     [Fact]
     public void FindComposingWord_WordWithASuffixOfLetters_IsAcceptedAsAKnownGap()
     {
         // The matcher accepts this on purpose: a listed word with a short suffix of letters is not refused.
-        // The common-password list and the breach check stay responsible for weak remainders.
+        // The common-password list and the breach check remain responsible for weak remainders.
         ContextSpecificWordMatcher.FindComposingWord("blueprintwebabc", ["blueprint-web"]).ShouldBeNull();
     }
 

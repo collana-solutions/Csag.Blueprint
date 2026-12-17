@@ -9,7 +9,8 @@ using Microsoft.Extensions.Options;
 /// <summary>
 /// Identity password validator that screens every password <see cref="UserManager{TUser}"/> sets (create,
 /// add, change and reset) against the common-password list, the configured context-specific words, the
-/// account's own email address and user name, and the breached-password check. Identity runs it next to its
+/// account's own email address, user name and display name (first and last name for a
+/// <see cref="BlueprintUser"/>), and the breached-password check. Identity runs it next to its
 /// own length and composition rules and reports every failure together, so the breach lookup is skipped for a
 /// password those rules or the local checks here already refuse. Register it with
 /// <c>AddBlueprintPasswordScreening()</c> on the Identity builder.
@@ -50,11 +51,11 @@ public sealed class BlueprintPasswordValidator<TUser> : IPasswordValidator<TUser
     }
 
     /// <summary>
-    /// Returns the email local part and the user name, each whole and split at common separators, so
-    /// <c>anna.meier@example.com</c> keeps <c>Meier2026!</c> out as well as <c>AnnaMeier!</c>. A
-    /// <see cref="BlueprintUser"/> adds its display name, split at white space and the same separators,
-    /// so "Anna Meier" keeps <c>Anna2026!</c> out. Names shorter than <see cref="MinimumAccountNameLength"/>
-    /// are left out, and a name that repeats an earlier one is listed once.
+    /// Returns the email local part and the user name, each whole and split at common separators. So
+    /// <c>anna.meier@example.com</c> refuses <c>Meier2026!</c> and <c>AnnaMeier!</c>. A
+    /// <see cref="BlueprintUser"/> adds its display name, split at white space and the same separators.
+    /// So "Anna Meier" refuses <c>Anna2026!</c>. The method omits names shorter than
+    /// <see cref="MinimumAccountNameLength"/>. It lists a name that repeats an earlier name once.
     /// </summary>
     private static async Task<List<string>> GetAccountNamesAsync(UserManager<TUser> manager, TUser user)
     {
@@ -67,8 +68,8 @@ public sealed class BlueprintPasswordValidator<TUser> : IPasswordValidator<TUser
             AddNameParts(names, value);
         }
 
-        // Only the package's user base type exposes a display name. It falls back to the email address,
-        // so each word gets the same local-part rule as the email address itself.
+        // Only the package's user base type has a display name. The display name defaults to the email
+        // address, so each word follows the same local-part rule as the email address.
         if (user is BlueprintUser { DisplayName: { } displayName })
         {
             foreach (var word in displayName.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries))

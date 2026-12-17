@@ -4,13 +4,16 @@ using System.Text;
 
 /// <summary>
 /// Finds context-specific words (organisation, product or account names) inside a password. Both sides are
-/// normalised first: lowercased, common character substitutions replaced by the letter they stand for, and
+/// normalised first: lowercased, common character substitutions replaced by the letter they represent, and
 /// everything except letters and digits removed. <c>C0ll4na-2026!</c> therefore contains <c>collana</c>.
 /// <see cref="FindWord"/> finds a word anywhere in a password. <see cref="FindComposingWord"/> finds a word
-/// only when the whole password is made of listed words and filler.
+/// only when the whole password consists of listed words and filler.
 /// </summary>
 public static class ContextSpecificWordMatcher
 {
+    // Marks the search state between words: no word is in progress.
+    private const int NoWord = -1;
+
     /// <summary>
     /// Gets the fewest letters or digits a normalised word needs to be matched. Shorter words would match inside
     /// too many unrelated passwords.
@@ -33,15 +36,9 @@ public static class ContextSpecificWordMatcher
         }
 
         var normalizedPassword = Normalize(password);
-        foreach (var word in words)
+        foreach (var (word, normalizedWord) in GetCandidates(words))
         {
-            if (string.IsNullOrWhiteSpace(word))
-            {
-                continue;
-            }
-
-            var normalizedWord = Normalize(word);
-            if (normalizedWord.Length >= MinimumWordLength && normalizedPassword.Contains(normalizedWord, StringComparison.Ordinal))
+            if (normalizedPassword.Contains(normalizedWord, StringComparison.Ordinal))
             {
                 return word;
             }
@@ -51,65 +48,54 @@ public static class ContextSpecificWordMatcher
     }
 
     /// <summary>
-    /// Returns the first listed word that the password is made of, or <see langword="null"/> when the password
-    /// holds anything else. The password is made of the words when each of its characters is a part of a listed
-    /// word or is filler. A character that is not a letter is filler. A digit or symbol that can stand for a
-    /// letter counts as that letter or as filler, whichever completes the match. So <c>Bluepr1nt-W3b-2026</c>
-    /// is made of <c>blueprint-web</c>: <c>1</c> and <c>3</c> count as letters, and <c>-2026</c> is filler.
-    /// The words can follow each other in any order and can repeat. The password needs at least one word and at
-    /// least one letter. A password that holds a listed word next to other letters is not made of the words.
+    /// Returns the first listed word that the password consists of, or <see langword="null"/> when the
+    /// password holds anything else. The password consists of the words when each of its characters is a part
+    /// of a listed word or is filler. A character that is not a letter is filler. A digit or symbol that can
+    /// represent a letter counts as that letter or as filler, whichever completes the match. So
+    /// <c>Bluepr1nt-W3b-2026</c> consists of <c>blueprint-web</c>: <c>1</c> and <c>3</c> count as letters,
+    /// and <c>-2026</c> is filler. The words can follow each other in any order and can repeat. The password
+    /// needs at least one word and at least one letter. A password that holds a listed word next to other
+    /// letters does not consist of the words. The matcher applies Unicode normalisation form C to the password
+    /// first, so a decomposed accent and a precomposed accent give the same result. A letter outside the
+    /// basic multilingual plane counts as a letter that matches no listed word.
     /// </summary>
     /// <remarks>
-    /// Known gap: a listed word with a short suffix of letters, such as <c>blueprintwebabc</c>, is not found.
-    /// The common-password list and the breach check stay responsible for such passwords.
+    /// Known gap: a listed word with a short suffix of letters, such as <c>blueprintwebabc</c>, does not match.
+    /// The common-password list and the breach check remain responsible for such passwords.
     /// </remarks>
     /// <param name="password">The password to check.</param>
     /// <param name="words">The words to look for. Words shorter than <see cref="MinimumWordLength"/> after normalisation are skipped.</param>
     /// <returns>
-    /// The first word in <paramref name="words"/>, as given, that some reading of the password uses, or
-    /// <see langword="null"/> when the password is not made of the words.
+    /// The first word in <paramref name="words"/> (list order), as given, that a valid reading of the
+    /// password uses, or <see langword="null"/> when the password does not consist of the words.
     /// </returns>
     public static string? FindComposingWord(string? password, IEnumerable<string?> words)
     {
         ArgumentNullException.ThrowIfNull(words);
 
-        if (string.IsNullOrEmpty(password) || !password.Any(char.IsLetter))
+        if (string.IsNullOrEmpty(password))
         {
             return null;
         }
 
-        var candidates = new List<(string Word, string Normalized)>();
-        foreach (var word in words)
-        {
-            if (string.IsNullOrWhiteSpace(word))
-            {
-                continue;
-            }
-
-            var normalized = Normalize(word);
-            if (normalized.Length >= MinimumWordLength)
-            {
-                candidates.Add((word, normalized));
-            }
-        }
-
-        if (candidates.Count == 0)
+        var characters = ReadCharacters(ToNormalizationFormC(password));
+        if (!characters.Any(character => character.IsLetter))
         {
             return null;
         }
 
-        var characters = new PasswordCharacter[password.Length];
-        for (var index = 0; index < password.Length; index++)
+        var candidates = GetCandidates(words).ToArray();
+        if (candidates.Length == 0)
         {
-            characters[index] = PasswordCharacter.From(password[index]);
+            return null;
         }
 
         var normalizedWords = candidates.Select(candidate => candidate.Normalized).ToArray();
-        for (var target = 0; target < candidates.Count; target++)
+        for (var usedWord = 0; usedWord < candidates.Length; usedWord++)
         {
-            if (IsMadeOf(characters, normalizedWords, target))
+            if (IsMadeOf(characters, normalizedWords, usedWord))
             {
-                return candidates[target].Word;
+                return candidates[usedWord].Word;
             }
         }
 
@@ -155,15 +141,60 @@ public static class ContextSpecificWordMatcher
         };
 
     /// <summary>
-    /// Searches the readings of the password for one that uses the target word and ends at the last character.
-    /// A reading is a path through the states (position in the password, word being matched and position in
-    /// it, target word used). The visited set keeps the search polynomial.
+    /// Skips blank words, normalises the others and keeps those that reach <see cref="MinimumWordLength"/>.
     /// </summary>
-    private static bool IsMadeOf(PasswordCharacter[] characters, string[] words, int target)
+    private static IEnumerable<(string Word, string Normalized)> GetCandidates(IEnumerable<string?> words)
+    {
+        foreach (var word in words)
+        {
+            if (string.IsNullOrWhiteSpace(word))
+            {
+                continue;
+            }
+
+            var normalized = Normalize(word);
+            if (normalized.Length >= MinimumWordLength)
+            {
+                yield return (word, normalized);
+            }
+        }
+    }
+
+    // Normalisation form C throws on text that is not valid Unicode, such as a lone surrogate. The matcher
+    // then uses the text as given.
+    private static string ToNormalizationFormC(string value)
+    {
+        try
+        {
+            return value.Normalize(NormalizationForm.FormC);
+        }
+        catch (ArgumentException)
+        {
+            return value;
+        }
+    }
+
+    private static PasswordCharacter[] ReadCharacters(string password)
+    {
+        var characters = new List<PasswordCharacter>(password.Length);
+        foreach (var rune in password.EnumerateRunes())
+        {
+            characters.Add(PasswordCharacter.From(rune));
+        }
+
+        return [.. characters];
+    }
+
+    /// <summary>
+    /// Searches the readings of the password for one that uses the required word and ends at the last
+    /// character. A reading is a path through the states (position in the password, word being matched and
+    /// position in it, required word used). The visited set keeps the search polynomial.
+    /// </summary>
+    private static bool IsMadeOf(PasswordCharacter[] characters, string[] words, int requiredWord)
     {
         var visited = new HashSet<SearchState>();
         var pending = new Stack<SearchState>();
-        pending.Push(new SearchState(0, -1, 0, false));
+        pending.Push(new SearchState(0, NoWord, 0, false));
 
         while (pending.Count > 0)
         {
@@ -176,7 +207,7 @@ public static class ContextSpecificWordMatcher
             var (position, word, _, used) = state;
             if (position == characters.Length)
             {
-                if (word < 0 && used)
+                if (word == NoWord && used)
                 {
                     return true;
                 }
@@ -190,15 +221,15 @@ public static class ContextSpecificWordMatcher
                 pending.Push(state with { Position = position + 1 });
             }
 
-            if (word >= 0)
+            if (word != NoWord)
             {
-                Advance(pending, character, words, state, target);
+                PushNextCharacter(pending, character, words, state, requiredWord);
                 continue;
             }
 
             for (var candidate = 0; candidate < words.Length; candidate++)
             {
-                Advance(pending, character, words, state with { Word = candidate, Offset = 0 }, target);
+                PushNextCharacter(pending, character, words, state with { Word = candidate, Offset = 0 }, requiredWord);
             }
         }
 
@@ -207,9 +238,9 @@ public static class ContextSpecificWordMatcher
 
     /// <summary>
     /// Matches one password character with the next character of a word, and pushes the state that follows.
-    /// A finished word returns to the state between words.
+    /// A finished word returns the search to the state between words.
     /// </summary>
-    private static void Advance(Stack<SearchState> pending, PasswordCharacter character, string[] words, SearchState state, int target)
+    private static void PushNextCharacter(Stack<SearchState> pending, PasswordCharacter character, string[] words, SearchState state, int requiredWord)
     {
         if (!character.CanBeLetter || character.Letter != words[state.Word][state.Offset])
         {
@@ -218,26 +249,33 @@ public static class ContextSpecificWordMatcher
 
         var finishesWord = state.Offset + 1 == words[state.Word].Length;
         pending.Push(finishesWord
-            ? new SearchState(state.Position + 1, -1, 0, state.Used || state.Word == target)
+            ? new SearchState(state.Position + 1, NoWord, 0, state.Used || state.Word == requiredWord)
             : state with { Position = state.Position + 1, Offset = state.Offset + 1 });
     }
 
     /// <summary>
-    /// What one password character can be: the normalised letter or digit it stands for, and whether it can
-    /// be filler instead. A letter cannot be filler.
+    /// What one password character can be: the normalised letter or digit it represents, and whether it can
+    /// be filler instead. A letter cannot be filler. A letter that Normalize drops, such as one outside the
+    /// basic multilingual plane, is neither a match nor filler.
     /// </summary>
-    private readonly record struct PasswordCharacter(char Letter, bool CanBeLetter, bool CanBeFiller)
+    private readonly record struct PasswordCharacter(char Letter, bool CanBeLetter, bool CanBeFiller, bool IsLetter)
     {
-        public static PasswordCharacter From(char character)
+        public static PasswordCharacter From(Rune rune)
         {
-            var letter = Substitute(char.ToLowerInvariant(character));
-            return new PasswordCharacter(letter, char.IsLetterOrDigit(letter), !char.IsLetter(character));
+            var isLetter = Rune.IsLetter(rune);
+            if (!rune.IsBmp)
+            {
+                return new PasswordCharacter('\0', false, !isLetter, isLetter);
+            }
+
+            var letter = Substitute(char.ToLowerInvariant((char)rune.Value));
+            return new PasswordCharacter(letter, char.IsLetterOrDigit(letter), !isLetter, isLetter);
         }
     }
 
     /// <summary>
-    /// One state of the search: the position in the password, the word being matched (-1 between words) and
-    /// the position in it, and whether the target word is used.
+    /// One state of the search: the position in the password, the word being matched (<see cref="NoWord"/>
+    /// between words) and the position in it, and whether the required word is used.
     /// </summary>
     private readonly record struct SearchState(int Position, int Word, int Offset, bool Used);
 }
