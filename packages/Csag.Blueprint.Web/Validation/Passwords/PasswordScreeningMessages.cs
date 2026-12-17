@@ -16,7 +16,7 @@ internal static class PasswordScreeningMessages
     public const string BreachCheckUnavailableKey = "Validation.PasswordBreachCheckUnavailable";
 
     public const string TooCommonDefault = "This password is too common. Choose one that is harder to guess";
-    public const string ContainsContextWordDefault = "Password must not contain \"{Word}\"";
+    public const string ContainsContextWordDefault = "This password is too close to \"{Word}\". Choose one that is harder to guess";
     public const string ContainsAccountNameDefault = "Password must not contain your email address or user name";
     public const string BreachedDefault = "This password has appeared in a data breach. Choose a different one";
     public const string BreachCheckUnavailableDefault = "The password could not be checked right now. Try again in a few minutes";

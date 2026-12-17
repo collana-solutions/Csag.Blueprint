@@ -118,10 +118,10 @@ public static class PasswordRuleBuilderExtensions
                 : GetPasswordComplexityMessage(passwordSettings))
             .Must(password => !CommonPasswordList.Contains(password))
             .WithMessage(_ => PasswordScreeningMessages.TooCommon(localizer))
-            .Must(password => ContextSpecificWordMatcher.FindWord(password, passwordSettings.ContextSpecificWords) is null)
+            .Must(password => ContextSpecificWordMatcher.FindComposingWord(password, passwordSettings.ContextSpecificWords) is null)
             .WithMessage((_, password) => PasswordScreeningMessages.ContainsContextWord(
                 localizer,
-                ContextSpecificWordMatcher.FindWord(password, passwordSettings.ContextSpecificWords) ?? string.Empty));
+                ContextSpecificWordMatcher.FindComposingWord(password, passwordSettings.ContextSpecificWords) ?? string.Empty));
 
         return rule;
     }
